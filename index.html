@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="符計算">
+<title>麻雀 符計算アプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1a4a2e;
+    --green-mid: #2d6e47;
+    --green-light: #3d8a5a;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --cream: #f5eed8;
+    --cream-dark: #e8dfc0;
+    --red: #c0392b;
+    --bg: #0e2d1a;
+    --card: #16402a;
+    --text: #f5eed8;
+    --text-dim: #a89060;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    font-family: 'Noto Serif JP', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Felt texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px),
+      repeating-linear-gradient(-45deg, transparent, transparent 2px, rgba(255,255,255,0.02) 2px, rgba(255,255,255,0.02) 4px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 0 0 100px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(180deg, #0a1f10 0%, var(--bg) 100%);
+    padding: 54px 20px 20px;
+    text-align: center;
+    border-bottom: 1px solid rgba(201,168,76,0.3);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '🀄';
+    position: absolute;
+    font-size: 120px;
+    opacity: 0.04;
+    top: -10px;
+    right: -20px;
+  }
+  .header-label {
+    font-size: 10px;
+    letter-spacing: 6px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--cream);
+    letter-spacing: 4px;
+    text-shadow: 0 2px 12px rgba(201,168,76,0.3);
+  }
+  .header-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* Section */
+  .section {
+    padding: 20px 16px 0;
+  }
+  .section-title {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(201,168,76,0.4), transparent);
+  }
+
+  /* Upload Area */
+  .upload-zone {
+    background: var(--card);
+    border: 2px dashed rgba(201,168,76,0.35);
+    border-radius: 16px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone:active { transform: scale(0.98); }
+  .upload-zone.dragover {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.08);
+  }
+  .upload-zone.has-image {
+    border-style: solid;
+    border-color: rgba(201,168,76,0.5);
+    padding: 0;
+  }
+  .upload-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .upload-text {
+    font-size: 15px;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .upload-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  #preview-img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    border-radius: 14px;
+    display: none;
+  }
+  #file-input { display: none; }
+
+  /* Settings Row */
+  .settings-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .setting-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px;
+    border: 1px solid rgba(201,168,76,0.15);
+  }
+  .setting-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .toggle-group {
+    display: flex;
+    gap: 6px;
+  }
+  .toggle-btn {
+    flex: 1;
+    padding: 7px 4px;
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-family: 'Noto Serif JP', serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .toggle-btn.active {
+    background: var(--gold);
+    color: var(--bg);
+    border-color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* Analyze Button */
+  .analyze-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--gold) 0%, #a8832a 100%);
+    border: none;
+    border-radius: 14px;
+    color: var(--bg);
+    font-size: 16px;
+    font-weight: 900;
+    font-family: 'Noto Serif JP', serif;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(201,168,76,0.3);
+    position: relative;
+    overflow: hidden;
+  }
+  .analyze-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+  }
+  .analyze-btn:active::before { left: 100%; }
+  .analyze-btn:active { transform: scale(0.98); }
+  .analyze-btn:disabled {
+    background: rgba(201,168,76,0.3);
+    color: var(--text-dim);
+    box-shadow: none;
+    cursor: default;
+  }
+
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .loading.show { display: block; }
+  .loading-tiles {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .tile-anim {
+    width: 32px;
+    height: 44px;
+    background: var(--cream);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    animation: tileFlip 1.2s ease-in-out infinite;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+  }
+  .tile-anim:nth-child(2) { animation-delay: 0.2s; }
+  .tile-anim:nth-child(3) { animation-delay: 0.4s; }
+  .tile-anim:nth-child(4) { animation-delay: 0.6s; }
+  @keyframes tileFlip {
+    0%,100% { transform: translateY(0) rotateX(0deg); opacity: 1; }
+    50% { transform: translateY(-12px) rotateX(180deg); opacity: 0.6; }
+  }
+  .loading-text {
+    color: var(--text-dim);
+    font-size: 13px;
+    letter-spacing: 2px;
+  }
+
+  /* Result Card */
+  .result {
+    display: none;
+    margin-top: 20px;
+  }
+  .result.show { display: block; }
+
+  .score-banner {
+    background: linear-gradient(135deg, var(--green-mid), var(--green));
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .score-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at top, rgba(201,168,76,0.1), transparent 70%);
+  }
+  .score-label {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .score-main {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 20px;
+    position: relative;
+  }
+  .score-item { text-align: center; }
+  .score-num {
+    font-size: 52px;
+    font-weight: 900;
+    color: var(--gold-light);
+    line-height: 1;
+    text-shadow: 0 0 30px rgba(232,201,106,0.4);
+  }
+  .score-unit {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 2px;
+    letter-spacing: 1px;
+  }
+  .score-divider {
+    width: 1px;
+    height: 60px;
+    background: rgba(201,168,76,0.3);
+  }
+
+  /* Han display */
+  .han-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .han-badge {
+    background: rgba(192,57,43,0.15);
+    border: 1px solid rgba(192,57,43,0.4);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 13px;
+    color: #e74c3c;
+    font-weight: 700;
+  }
+  .han-badge.green {
+    background: rgba(45,110,71,0.2);
+    border-color: rgba(45,110,71,0.5);
+    color: #4caf7d;
+  }
+
+  /* Detail Table */
+  .detail-card {
+    background: var(--card);
+    border-radius: 14px;
+    border: 1px solid rgba(201,168,76,0.12);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .detail-header {
+    padding: 12px 16px;
+    background: rgba(201,168,76,0.08);
+    border-bottom: 1px solid rgba(201,168,76,0.12);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--gold);
+  }
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-name {
+    font-size: 14px;
+    color: var(--cream);
+  }
+  .detail-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--gold);
+    font-weight: 500;
+  }
+  .detail-total {
+    background: rgba(201,168,76,0.08);
+  }
+  .detail-total .detail-name {
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .detail-total .detail-val {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  /* Tile Recognition */
+  .tiles-recognized {
+    background: var(--card);
+    border-radius: 14px;
+    border: 1px solid rgba(201,168,76,0.12);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .tiles-recognized-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .tile-display {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tile-chip {
+    background: var(--cream);
+    color: #1a1a1a;
+    border-radius: 6px;
+    width: 36px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+    position: relative;
+  }
+  .tile-chip.winning {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .tile-group-sep {
+    width: 1px;
+    background: rgba(201,168,76,0.3);
+    margin: 4px 2px;
+  }
+
+  /* Payment Table */
+  .payment-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .pay-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px 8px;
+    text-align: center;
+    border: 1px solid rgba(201,168,76,0.12);
+  }
+  .pay-from {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .pay-amount {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--cream);
+  }
+  .pay-unit {
+    font-size: 9px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .pay-card.dealer {
+    border-color: rgba(192,57,43,0.3);
+    background: rgba(192,57,43,0.06);
+  }
+  .pay-card.dealer .pay-amount { color: #e74c3c; }
+
+  /* Error */
+  .error-card {
+    background: rgba(192,57,43,0.1);
+    border: 1px solid rgba(192,57,43,0.3);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    display: none;
+  }
+  .error-card.show { display: block; }
+  .error-icon { font-size: 32px; margin-bottom: 8px; }
+  .error-msg { font-size: 14px; color: #e74c3c; }
+
+  /* Bottom nav hint */
+  .bottom-hint {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    padding: 12px;
+    background: linear-gradient(0deg, rgba(14,45,26,0.98), transparent);
+    text-align: center;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-label">MAHJONG CALCULATOR</div>
+    <h1>符　計　算</h1>
+    <div class="header-sub">写真をアップロードして自動計算</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">牌の写真</div>
+    
+    <div class="upload-zone" id="upload-zone">
+      <span class="upload-icon">🀄</span>
+      <div class="upload-text">タップして写真を選択</div>
+      <div class="upload-sub">上がった手牌・副露を撮影してください</div>
+      <img id="preview-img" src="" alt="">
+    </div>
+    <input type="file" id="file-input" accept="image/*" capture="environment">
+  </div>
+
+  <div class="section">
+    <div class="settings-row">
+      <div class="setting-card">
+        <div class="setting-label">あがり方</div>
+        <div class="toggle-group">
+          <button class="toggle-btn active" id="tsumo-btn" onclick="setWinType('tsumo')">ツモ</button>
+          <button class="toggle-btn" id="ron-btn" onclick="setWinType('ron')">ロン</button>
+        </div>
+      </div>
+      <div class="setting-card">
+        <div class="setting-label">立場</div>
+        <div class="toggle-group">
+          <button class="toggle-btn active" id="ko-btn" onclick="setPosition('ko')">子</button>
+          <button class="toggle-btn" id="oya-btn" onclick="setPosition('oya')">親</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <button class="analyze-btn" id="analyze-btn" onclick="analyze()" disabled>
+      ✦ 符計算する ✦
+    </button>
+  </div>
+
+  <div class="section">
+    <div class="loading" id="loading">
+      <div class="loading-tiles">
+        <div class="tile-anim">🀇</div>
+        <div class="tile-anim">🀙</div>
+        <div class="tile-anim">🀀</div>
+        <div class="tile-anim">🀄</div>
+      </div>
+      <div class="loading-text">AIが牌を解析中…</div>
+    </div>
+
+    <div class="error-card" id="error-card">
+      <div class="error-icon">⚠️</div>
+      <div class="error-msg" id="error-msg">エラーが発生しました</div>
+    </div>
+
+    <div class="result" id="result">
+      <!-- filled by JS -->
+    </div>
+  </div>
+</div>
+
+<div class="bottom-hint">サファリで「ホーム画面に追加」するとアプリとして使えます</div>
+
+<script>
+let winType = 'tsumo';
+let position = 'ko';
+let imageBase64 = null;
+
+function setWinType(t) {
+  winType = t;
+  document.getElementById('tsumo-btn').classList.toggle('active', t === 'tsumo');
+  document.getElementById('ron-btn').classList.toggle('active', t === 'ron');
+}
+function setPosition(p) {
+  position = p;
+  document.getElementById('ko-btn').classList.toggle('active', p === 'ko');
+  document.getElementById('oya-btn').classList.toggle('active', p === 'oya');
+}
+
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+const previewImg = document.getElementById('preview-img');
+const analyzeBtn = document.getElementById('analyze-btn');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataUrl = ev.target.result;
+    imageBase64 = dataUrl.split(',')[1];
+    previewImg.src = dataUrl;
+    previewImg.style.display = 'block';
+    uploadZone.classList.add('has-image');
+    uploadZone.querySelector('.upload-icon').style.display = 'none';
+    uploadZone.querySelector('.upload-text').style.display = 'none';
+    uploadZone.querySelector('.upload-sub').style.display = 'none';
+    analyzeBtn.disabled = false;
+    document.getElementById('result').classList.remove('show');
+    document.getElementById('error-card').classList.remove('show');
+  };
+  reader.readAsDataURL(file);
+});
+
+async function analyze() {
+  if (!imageBase64) return;
+  
+  document.getElementById('loading').classList.add('show');
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('error-card').classList.remove('show');
+  analyzeBtn.disabled = true;
+
+  const prompt = `あなたは麻雀の符計算の専門家です。
+この麻雀の手牌の画像を分析し、以下の形式でJSONのみを返してください（余分なテキストなし）:
+
+{
+  "tiles_recognized": ["🀇","🀈","🀉","🀊","🀋","🀌","🀍","🀎","🀏","🀙","🀙","🀙","🀁","🀁"],
+  "winning_tile": "🀁",
+  "mentsu_groups": [
+    {"type": "shuntsu", "tiles": ["🀇","🀈","🀉"], "open": false},
+    {"type": "shuntsu", "tiles": ["🀊","🀋","🀌"], "open": false},
+    {"type": "shuntsu", "tiles": ["🀍","🀎","🀏"], "open": false},
+    {"type": "koutsu", "tiles": ["🀙","🀙","🀙"], "open": false, "is_yakuhai": false, "is_chanta": false}
+  ],
+  "jantai": {"tiles": ["🀁","🀁"], "is_yakuhai": false},
+  "yaku": [
+    {"name": "門前清自摸和", "han": 1},
+    {"name": "平和", "han": 1}
+  ],
+  "fu_detail": [
+    {"item": "基本符（副底）", "fu": 30},
+    {"item": "順子×3", "fu": 0},
+    {"item": "中張牌暗刻", "fu": 4},
+    {"item": "雀頭（客風牌）", "fu": 0},
+    {"item": "ツモ符", "fu": 2}
+  ],
+  "fu_before_round": 36,
+  "fu": 40,
+  "han": 2,
+  "win_type": "${winType}",
+  "position": "${position}",
+  "base_points": 320,
+  "notes": "平和ツモは特殊ルールで20符2翻として計算"
+}
+
+牌のユニコード文字一覧:
+萬子: 🀇🀈🀉🀊🀋🀌🀍🀎🀏 (1〜9萬)
+索子: 🀐🀑🀒🀓🀔🀕🀖🀗🀘 (1〜9索)
+筒子: 🀙🀚🀛🀜🀝🀞🀟🀠🀡 (1〜9筒)
+字牌: 🀀🀁🀂🀃 (東南西北) 🀄🀅🀆 (中発白)
+
+あがり方: ${winType === 'tsumo' ? 'ツモ' : 'ロン'}
+立場: ${position === 'oya' ? '親' : '子'}
+
+符計算のルール:
+- 副底: 30符（ロン）または20符（ツモ）。ただし七対子は25符固定、平和ツモは20符固定
+- 門前ロン: +10符
+- 順子: 0符
+- 明刻 中張牌: 2符, 么九牌: 4符
+- 暗刻 中張牌: 4符, 么九牌: 8符  
+- 明槓 中張牌: 8符, 么九牌: 16符
+- 暗槓 中張牌: 16符, 么九牌: 32符
+- 雀頭 客風牌: 0符, 役牌: 2符
+- ツモ: +2符（平和ツモを除く）
+- 単騎・辺張・嵌張: +2符
+- 合計を10符単位で切り上げ
+
+画像が見えない場合や麻雀牌が認識できない場合は、エラーとして以下を返してください:
+{"error": "牌を認識できませんでした。明るい場所で撮影し直してください。"}
+
+JSONのみを返してください。`;
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1500,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: imageBase64 } },
+            { type: "text", text: prompt }
+          ]
+        }]
+      })
+    });
+
+    const data = await resp.json();
+    const rawText = data.content.map(c => c.text || '').join('');
+    
+    let json;
+    try {
+      const cleaned = rawText.replace(/```json|```/g, '').trim();
+      json = JSON.parse(cleaned);
+    } catch {
+      throw new Error('解析に失敗しました');
+    }
+
+    if (json.error) throw new Error(json.error);
+
+    renderResult(json);
+  } catch (err) {
+    document.getElementById('error-msg').textContent = err.message || 'エラーが発生しました';
+    document.getElementById('error-card').classList.add('show');
+  } finally {
+    document.getElementById('loading').classList.remove('show');
+    analyzeBtn.disabled = false;
+  }
+}
+
+function calcPayment(han, fu, isOya, isTsumo) {
+  // Basic points
+  let basic = fu * Math.pow(2, han + 2);
+  
+  // Mangan+ limits
+  const totalHan = han;
+  let isMangan = false;
+  if (totalHan >= 13) basic = 8000; // Yakuman
+  else if (totalHan >= 11) basic = 6000; // Sanbaiman
+  else if (totalHan >= 8) basic = 4000; // Baiman
+  else if (totalHan >= 6) basic = 3000; // Haneman
+  else if (totalHan >= 5 || basic >= 2000) { basic = 2000; isMangan = true; } // Mangan
+
+  if (isTsumo) {
+    if (isOya) {
+      const each = Math.ceil(basic * 2 / 100) * 100;
+      return { type: 'tsumo', oya: 0, ko_each: each, total: each * 3, mangan: isMangan };
+    } else {
+      const oya_pay = Math.ceil(basic * 2 / 100) * 100;
+      const ko_pay = Math.ceil(basic / 100) * 100;
+      return { type: 'tsumo', oya: oya_pay, ko_each: ko_pay, total: oya_pay + ko_pay * 2, mangan: isMangan };
+    }
+  } else {
+    if (isOya) {
+      const pay = Math.ceil(basic * 6 / 100) * 100;
+      return { type: 'ron', amount: pay, mangan: isMangan };
+    } else {
+      const pay = Math.ceil(basic * 4 / 100) * 100;
+      return { type: 'ron', amount: pay, mangan: isMangan };
+    }
+  }
+}
+
+function getLimit(han, fu) {
+  const basic = fu * Math.pow(2, han + 2);
+  if (han >= 13) return '役満';
+  if (han >= 11) return '三倍満';
+  if (han >= 8) return '倍満';
+  if (han >= 6) return '跳満';
+  if (han >= 5 || basic >= 2000) return '満貫';
+  return '';
+}
+
+function renderResult(d) {
+  const han = d.han;
+  const fu = d.fu;
+  const isOya = position === 'oya';
+  const isTsumo = winType === 'tsumo';
+  const pay = calcPayment(han, fu, isOya, isTsumo);
+  const limit = getLimit(han, fu);
+
+  let html = '';
+
+  // Score Banner
+  html += `<div class="score-banner">
+    <div class="score-label">計算結果</div>
+    <div class="score-main">
+      <div class="score-item">
+        <div class="score-num">${fu}</div>
+        <div class="score-unit">符</div>
+      </div>
+      <div class="score-divider"></div>
+      <div class="score-item">
+        <div class="score-num">${han}</div>
+        <div class="score-unit">翻${limit ? '　' + limit : ''}</div>
+      </div>
+    </div>
+  </div>`;
+
+  // Yaku badges
+  if (d.yaku && d.yaku.length > 0) {
+    html += `<div class="han-badges">`;
+    d.yaku.forEach(y => {
+      html += `<div class="han-badge">${y.name} ${y.han}翻</div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Tiles recognized
+  if (d.tiles_recognized && d.tiles_recognized.length > 0) {
+    html += `<div class="tiles-recognized">
+      <div class="tiles-recognized-label">認識した牌</div>
+      <div class="tile-display">`;
+    d.tiles_recognized.forEach(t => {
+      const isWin = t === d.winning_tile;
+      html += `<div class="tile-chip${isWin ? ' winning' : ''}">${t}</div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  // Fu detail
+  if (d.fu_detail && d.fu_detail.length > 0) {
+    html += `<div class="detail-card">
+      <div class="detail-header">符の内訳</div>`;
+    d.fu_detail.forEach(row => {
+      html += `<div class="detail-row">
+        <div class="detail-name">${row.item}</div>
+        <div class="detail-val">+${row.fu}符</div>
+      </div>`;
+    });
+    html += `<div class="detail-row">
+        <div class="detail-name" style="color:var(--text-dim);font-size:12px">合計（切り上げ前）</div>
+        <div class="detail-val" style="font-size:12px">${d.fu_before_round || '—'}符</div>
+      </div>`;
+    html += `<div class="detail-row detail-total">
+        <div class="detail-name">確定符</div>
+        <div class="detail-val">${fu}符</div>
+      </div>`;
+    html += `</div>`;
+  }
+
+  // Payment
+  html += `<div class="section-title" style="margin-top:4px">点数</div>`;
+  if (pay.type === 'tsumo') {
+    html += `<div class="payment-grid">`;
+    if (isOya) {
+      html += `<div class="pay-card dealer" style="grid-column:1/-1">
+        <div class="pay-from">全員から（親）</div>
+        <div class="pay-amount">${pay.ko_each.toLocaleString()}</div>
+        <div class="pay-unit">点 × 3</div>
+      </div>`;
+    } else {
+      html += `<div class="pay-card dealer" style="grid-column:span 1;grid-row:1">
+        <div class="pay-from">親から</div>
+        <div class="pay-amount">${pay.oya.toLocaleString()}</div>
+        <div class="pay-unit">点</div>
+      </div>
+      <div class="pay-card" style="grid-column:span 2;grid-row:1">
+        <div class="pay-from">子それぞれから</div>
+        <div class="pay-amount">${pay.ko_each.toLocaleString()}</div>
+        <div class="pay-unit">点 × 2</div>
+      </div>`;
+    }
+    html += `<div class="pay-card" style="grid-column:1/-1;background:rgba(201,168,76,0.08);border-color:rgba(201,168,76,0.3)">
+      <div class="pay-from">合計収入</div>
+      <div class="pay-amount" style="color:var(--gold-light);font-size:24px">${pay.total.toLocaleString()}</div>
+      <div class="pay-unit">点</div>
+    </div>`;
+    html += `</div>`;
+  } else {
+    html += `<div class="payment-grid">
+      <div class="pay-card" style="grid-column:1/-1;background:rgba(201,168,76,0.08);border-color:rgba(201,168,76,0.3)">
+        <div class="pay-from">ロン支払い</div>
+        <div class="pay-amount" style="color:var(--gold-light);font-size:32px">${pay.amount.toLocaleString()}</div>
+        <div class="pay-unit">点</div>
+      </div>
+    </div>`;
+  }
+
+  if (d.notes) {
+    html += `<div style="margin-top:10px;padding:12px 16px;background:rgba(201,168,76,0.06);border-radius:10px;font-size:11px;color:var(--text-dim);border:1px solid rgba(201,168,76,0.1)">${d.notes}</div>`;
+  }
+
+  const resultEl = document.getElementById('result');
+  resultEl.innerHTML = html;
+  resultEl.classList.add('show');
+  resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
